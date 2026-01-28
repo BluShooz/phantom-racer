@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.6.0)
 
 # root CMakeLists for the SuperTuxKart project
-project(SuperTuxKart)
+project(KrazyKartz)
 set(PROJECT_VERSION "git")
 
 add_definitions( -DSUPERTUXKART_VERSION="${PROJECT_VERSION}" )

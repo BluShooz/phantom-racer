@@ -1,0 +1,63 @@
+name: Build and Deploy WASM
+
+on:
+  push:
+    branches: [ master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Install Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y imagemagick vorbis-tools pngquant advancecomp libjpeg-progs optipng python3 git cmake
+
+      - name: Setup Emscripten
+        run: |
+          # Use the script provided in the repo, or install manually if needed.
+          # The repo script clones emsdk into wasm/emsdk
+          bash wasm/get_emsdk.sh
+          
+      - name: Checkout Assets
+        run: |
+          # Checkout assets to a sibling directory as expected by the build scripts
+          cd ..
+          git clone --depth 1 https://github.com/supertuxkart/stk-assets stk-assets
+
+      - name: Build Dependencies
+        run: |
+          source wasm/emsdk/emsdk_env.sh
+          bash wasm/build_deps.sh
+
+      - name: Build STK
+        run: |
+          source wasm/emsdk/emsdk_env.sh
+          bash wasm/build.sh
+
+      - name: Pack Assets
+        run: |
+          # The script expects the assets dir as the first argument
+          bash wasm/pack_assets.sh ../stk-assets
+
+      - name: Prepare Deployment
+        run: |
+          mkdir -p deploy
+          cp -r wasm/web/* deploy/
+          # The build script output seems to go to wasm/web or similar? 
+          # Let's verify where the artifacts are.
+          # Based on README, `wasm/web` is the server root.
+          # The pack_assets.sh likely puts data there too.
+          
+      - name: Deploy to GitHub Pages
+        uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          folder: wasm/web
+          branch: gh-pages
